@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financial Risk Assessment for Loan Approvals | Naive Bayes Classification & OLAP</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Hidden File Input for CSV Import -->
+  <input type="file" id="input-csv-file" accept=".csv" style="display: none;" onchange="handleCSVFileSelect(event)">
+
+  <div class="app-container">
+
+    <!-- Dark Navy Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <div class="brand-logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <span class="brand-title">Financial Risk AI</span>
+        </div>
+
+        <nav class="sidebar-nav">
+          <a class="nav-item active" data-tab="dashboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Risk Dashboard</span>
+          </a>
+          <a class="nav-item" data-tab="olap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>OLAP Explorer</span>
+          </a>
+          <a class="nav-item" data-tab="naive-bayes">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>
+            <span>Naive Bayes Model</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        Financial Risk Analytics v1.0
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+
+      <!-- Top Header -->
+      <header class="top-header">
+        <div style="margin-right: auto; display: flex; align-items: center; gap: 10px;">
+          <span id="dataset-status-badge" class="badge badge-low" style="font-size: 12px; font-weight: 600;">
+            Active Dataset: 72 Records (Default)
+          </span>
+        </div>
+        <div class="user-profile">
+          <div class="avatar-circle">VU</div>
+          <span class="user-name">Vishnu U</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </header>
+
+      <!-- Content Body -->
+      <main class="content-body">
+
+        <!-- ================= TAB 1: RISK DASHBOARD ================= -->
+        <section id="tab-dashboard" class="tab-content active">
+          <div class="page-title-section">
+            <h1>Risk Dashboard</h1>
+            <p>Comprehensive overview of portfolio risk exposure, approval rates, and financial metrics</p>
+          </div>
+
+          <!-- Analytical Auto-Apply Filter Bar -->
+          <div class="filter-card">
+            <div class="filter-group">
+              <label for="dash-filter-year">Year</label>
+              <select class="filter-year" id="dash-filter-year">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dash-filter-employment">Employment</label>
+              <select class="filter-employment" id="dash-filter-employment">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dash-filter-credit-tier">Credit Score Tier</label>
+              <select class="filter-credit-tier" id="dash-filter-credit-tier">
+                <option value="All" selected>All</option>
+                <option value="Excellent">Excellent (740+)</option>
+                <option value="Good">Good (670-739)</option>
+                <option value="Fair">Fair (580-669)</option>
+                <option value="Poor">Poor (&lt;580)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dash-filter-region">Region</label>
+              <select class="filter-region" id="dash-filter-region">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dash-filter-category">Category</label>
+              <select class="filter-category" id="dash-filter-category">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="dash-filter-risk">Risk Level</label>
+              <select class="filter-risk-level" id="dash-filter-risk">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
+            <button class="btn-primary" id="btn-import-csv" onclick="triggerCSVImport()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import CSV
+            </button>
+            <button class="btn-secondary" id="btn-reset-filters">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Reset Filters
+            </button>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon-box green">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="18" y2="3"/><line x1="6" y1="8" x2="18" y2="8"/><path d="M6 13h7a4 4 0 0 0 0-8H6v13"/><line x1="6" y1="13" x2="14" y2="21"/></svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Total Loan Exposure</span>
+                <span class="kpi-value" id="kpi-total-sales">₹ 4,28,50,000</span>
+                <span class="kpi-sub"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Total Exposure</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-box blue">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Total Applications</span>
+                <span class="kpi-value" id="kpi-total-orders">72</span>
+                <span class="kpi-sub"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Applications Evaluated</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-box red">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">High-Risk Flagged</span>
+                <span class="kpi-value" id="kpi-high-risk">20</span>
+                <span class="kpi-sub negative"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Requires Underwriting Review</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon-box green">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Low-Risk Approvals</span>
+                <span class="kpi-value" id="kpi-low-risk">42</span>
+                <span class="kpi-sub"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Fast-Track Approval</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row 1 -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Loan Portfolio Exposure by Region</h3>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-sales-region"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Monthly High-Risk Trend</h3>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-risk-trend"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row 2 -->
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <h3>Risk by Employment Category</h3>
+              </div>
+              <div class="chart-container">
+                <canvas id="chart-risk-employment"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Employment × Risk Class Matrix</h3>
+              </div>
+              <div class="table-container">
+                <table class="custom-table pivot-matrix" id="table-risk-matrix">
+                  <!-- Dynamic matrix generated by JS -->
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= TAB 2: OLAP EXPLORER ================= -->
+        <section id="tab-olap" class="tab-content">
+          <div class="page-title-section">
+            <h1>OLAP Explorer</h1>
+            <p>Perform multi-dimensional Slicing, Dicing, Pivoting, and Drill-Down operations on loan records</p>
+          </div>
+
+          <!-- Top Mode Switcher & Global Export Bar -->
+          <div class="olap-control-bar">
+            <div class="segmented-control">
+              <button class="segmented-btn active" id="btn-mode-pivot" onclick="setOlapMode('pivot')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                Pivot Matrix
+              </button>
+              <button class="segmented-btn" id="btn-mode-drill" onclick="setOlapMode('drill')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Hierarchical Drill-Down
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-primary" id="btn-import-csv-olap" onclick="triggerCSVImport()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Import CSV
+              </button>
+              <button class="btn-secondary" id="btn-export-full-csv">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Full CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW 1: PIVOT MATRIX -->
+          <div id="olap-view-pivot" class="olap-subview active">
+            <div class="filter-card" style="margin-bottom: 20px;">
+              <div class="filter-group">
+                <label for="pivot-row-select">Rows</label>
+                <select id="pivot-row-select">
+                  <option value="Region" selected>Region</option>
+                  <option value="Employment_Status">Employment Status</option>
+                  <option value="Category">Category</option>
+                  <option value="Risk_Level">Risk Level</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="pivot-col-select">Columns</label>
+                <select id="pivot-col-select">
+                  <option value="Category" selected>Category</option>
+                  <option value="Risk_Level">Risk Level</option>
+                  <option value="Employment_Status">Employment Status</option>
+                  <option value="Region">Region</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label for="pivot-val-select">Values</label>
+                <select id="pivot-val-select">
+                  <option value="Sum_Loan_Amount" selected>Sum of Loan Amount (₹)</option>
+                  <option value="Count_Applications">Count of Applications</option>
+                  <option value="Avg_Credit_Score">Average Credit Score</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Multi-Dimensional Pivot Matrix Table</h3>
+              </div>
+              <div class="table-container">
+                <table class="custom-table pivot-matrix" id="main-pivot-table">
+                  <!-- Generated dynamically -->
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-VIEW 2: HIERARCHICAL DRILL-DOWN -->
+          <div id="olap-view-drill" class="olap-subview" style="display: none;">
+            <div class="breadcrumb-bar" style="margin-bottom: 20px;">
+              <div class="breadcrumb-list" id="drill-breadcrumb">
+                <span>Home</span>
+                <span class="separator">›</span>
+                <span>Year (2024)</span>
+                <span class="separator">›</span>
+                <span>Quarter (Q2)</span>
+                <span class="separator">›</span>
+                <span>Month (May)</span>
+                <span class="separator">›</span>
+                <span>Region (South)</span>
+                <span class="separator">›</span>
+                <span class="active">Category (All)</span>
+              </div>
+              <button class="btn-secondary" id="btn-reset-drill" style="height: 32px; font-size: 12px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Reset Drill
+              </button>
+            </div>
+
+            <div class="grid-3col" style="margin-bottom: 20px;">
+              <!-- Left Drill Chart -->
+              <div class="card" style="grid-column: span 2;">
+                <div class="card-header">
+                  <h3 id="drill-chart-title">Exposure by Month (South Region - 2024)</h3>
+                </div>
+                <div class="chart-container">
+                  <canvas id="chart-drill-down"></canvas>
+                </div>
+              </div>
+
+              <!-- Right Options -->
+              <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="card">
+                  <div class="card-header">
+                    <h3>Current Selection</h3>
+                  </div>
+                  <div style="margin-top: 4px; background-color: var(--primary-blue-light); border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 12px;">
+                    <div style="background-color: var(--primary-blue); color: white; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                    </div>
+                    <div>
+                      <div style="font-size: 11px; color: var(--text-secondary);">Selected Slice Exposure</div>
+                      <div style="font-size: 18px; font-weight: 700; color: var(--primary-blue);" id="drill-selection-sum">₹ 61,75,000</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <h3>Drill Operations</h3>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <div class="drill-option-card" onclick="setDrillLevel('Quarter')">
+                      <div class="drill-option-info">
+                        <div class="drill-option-title">Year → Quarter</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div class="drill-option-card" onclick="setDrillLevel('Month')">
+                      <div class="drill-option-info">
+                        <div class="drill-option-title">Quarter → Month</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div class="drill-option-card" onclick="setDrillLevel('Region')">
+                      <div class="drill-option-info">
+                        <div class="drill-option-title">Region Breakdown</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                    <div class="drill-option-card" onclick="setDrillLevel('Category')">
+                      <div class="drill-option-info">
+                        <div class="drill-option-title">Category Breakdown</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Table & Pie Chart -->
+            <div class="grid-pivot">
+              <div class="card">
+                <div class="card-header">
+                  <h3 id="drill-table-title">Matching Applicant Records</h3>
+                </div>
+                <div class="table-container">
+                  <table class="custom-table" id="table-drill-detail">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Region</th>
+                        <th>Category</th>
+                        <th>Applicant ID</th>
+                        <th>Loan Amount (₹)</th>
+                        <th>Risk Level</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <!-- Generated dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>Drill Slice Proportion</h3>
+                </div>
+                <div class="chart-container">
+                  <canvas id="chart-drill-pie"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLLAPSIBLE RAW DATASET ACCORDION -->
+          <details class="dataset-accordion" style="margin-top: 24px;">
+            <summary class="dataset-summary">
+              <span id="accordion-title-text"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px; vertical-align: middle;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Inspect Full Dataset (72 Records)</span>
+              <span class="accordion-icon">▼</span>
+            </summary>
+            <div class="card" style="margin-top: 12px;">
+              <div class="table-container">
+                <table class="custom-table" id="table-full-dataset">
+                  <thead>
+                    <tr>
+                      <th>Applicant ID</th>
+                      <th>Annual Income (₹)</th>
+                      <th>Credit Score</th>
+                      <th>Loan Amount (₹)</th>
+                      <th>Employment Status</th>
+                      <th>Region</th>
+                      <th>Category</th>
+                      <th>Risk Level</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <!-- Generated dynamically with 72 rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+        </section>
+
+
+        <!-- ================= TAB 3: NAIVE BAYES MODEL ================= -->
+        <section id="tab-naive-bayes" class="tab-content">
+          <div class="page-title-section">
+            <h1>Naive Bayes Classifier Engine</h1>
+            <p>Predict Financial Risk Level for Loan Approvals using Gaussian & Categorical Naive Bayes Probabilities</p>
+          </div>
+
+          <div class="grid-2col">
+            <!-- Left: Interactive Form -->
+            <div class="card">
+              <div class="card-header">
+                <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--primary-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg> Applicant Risk Calculator</h3>
+              </div>
+
+              <form id="form-naive-bayes" style="display: flex; flex-direction: column; gap: 16px;" onsubmit="return false;">
+                <div class="filter-group" id="group-income">
+                  <label for="nb-income">Annual Income (₹): <span id="val-income-disp" style="color: var(--primary-blue); font-weight: 700;">8,50,000</span></label>
+                  <input type="range" id="nb-income" min="200000" max="2500000" step="50000" value="850000" oninput="updateNBFormValues()">
+                </div>
+
+                <div class="filter-group">
+                  <label for="nb-credit">Credit Score (300-850): <span id="val-credit-disp" style="color: var(--primary-blue); font-weight: 700;">710</span></label>
+                  <input type="range" id="nb-credit" min="300" max="850" step="10" value="710" oninput="updateNBFormValues()">
+                </div>
+
+                <div class="filter-group">
+                  <label for="nb-loan">Loan Amount Requested (₹): <span id="val-loan-disp" style="color: var(--primary-blue); font-weight: 700;">4,50,000</span></label>
+                  <input type="range" id="nb-loan" min="50000" max="1500000" step="25000" value="450000" oninput="updateNBFormValues()">
+                </div>
+
+                <div class="filter-group">
+                  <label for="nb-employment">Employment Status</label>
+                  <select id="nb-employment" onchange="updateNBFormValues()">
+                    <option value="Salaried" selected>Salaried</option>
+                    <option value="Self-Employed">Self-Employed</option>
+                    <option value="Business">Business</option>
+                    <option value="Unemployed">Unemployed</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn-primary" onclick="calculateNaiveBayes()" style="margin-top: 8px; justify-content: center;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg> Predict Risk Probabilities
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Live Prediction Output -->
+            <div class="card">
+              <div class="card-header">
+                <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--success-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg> Classification Output</h3>
+              </div>
+
+              <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background-color: #f8fafc; border-radius: 12px; border: 1px dashed var(--border-color);">
+                <div style="font-size: 13px; color: #64748b; font-weight: 600;">PREDICTED RISK ASSESSMENT</div>
+                <div id="nb-predicted-badge" style="margin-top: 10px; padding: 8px 24px; border-radius: 30px; font-size: 20px; font-weight: 800;" class="badge badge-low">
+                  LOW RISK (APPROVED)
+                </div>
+                <div id="nb-confidence-text" style="font-size: 13px; color: #475569; margin-top: 8px; font-weight: 600;">
+                  Confidence Score: 88.4%
+                </div>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600;">
+                    <span>P(Low Risk | Applicant Data)</span>
+                    <span id="prob-low-val">88.4%</span>
+                  </div>
+                  <div class="prob-bar-container">
+                    <div id="prob-low-bar" class="prob-bar" style="width: 88.4%; background-color: var(--success-green);"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600;">
+                    <span>P(Medium Risk | Applicant Data)</span>
+                    <span id="prob-med-val">9.2%</span>
+                  </div>
+                  <div class="prob-bar-container">
+                    <div id="prob-med-bar" class="prob-bar" style="width: 9.2%; background-color: var(--warning-amber);"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600;">
+                    <span>P(High Risk | Applicant Data)</span>
+                    <span id="prob-high-val">2.4%</span>
+                  </div>
+                  <div class="prob-bar-container">
+                    <div id="prob-high-bar" class="prob-bar" style="width: 2.4%; background-color: var(--danger-red);"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mathematical Formula Breakdown Box -->
+          <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+              <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> Naive Bayes Mathematical Calculation Breakdown</h3>
+              <button class="btn-secondary" id="btn-toggle-math" onclick="toggleMathTrace()" style="height: 28px; font-size: 12px;">
+                Hide Math Trace
+              </button>
+            </div>
+
+            <div class="math-card" id="nb-math-details">
+              <!-- Dynamically populated with Bayes Theorem math -->
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Load Dataset and Core JS Script -->
+  <script src="dataset.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
